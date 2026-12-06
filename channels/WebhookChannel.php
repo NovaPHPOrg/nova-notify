@@ -27,14 +27,21 @@ class WebhookChannel implements NotifyChannelInterface
 
         try {
 
+            // 对接 notify 服务的 ntfy 风格头：X-Title / X-Priority / X-Actions（"文字,链接;文字,链接"）
+            $actions = [];
+            if (!empty($data->actionLeftUrl) && !empty($data->actionLeftText)) {
+                $actions[] = $data->actionLeftText . ',' . $data->actionLeftUrl;
+            }
+            if (!empty($data->actionRightUrl) && !empty($data->actionRightText)) {
+                $actions[] = $data->actionRightText . ',' . $data->actionRightUrl;
+            }
             $headers = [
-                'Title' => urlencode($data->title ?: ""),
-                'Type' => $data->type,
-                'Action-Left-Url' => urlencode($data->actionLeftUrl ?: ""),
-                'Action-Left-Text' => urlencode($data->actionLeftText ?: ""),
-                'Action-Right-Url' => urlencode($data->actionRightUrl ?: ""),
-                'Action-Right-Text' => urlencode($data->actionRightText ?: ""),
+                'X-Title' => rawurlencode($data->title ?: ""),
+                'X-Priority' => $data->type === NotifyDataDTO::TYPE_DEFAULT ? 'info' : $data->type,
             ];
+            if ($actions !== []) {
+                $headers['X-Actions'] = rawurlencode(implode(';', $actions));
+            }
             if (!empty($webhookConfig->auth_header)) {
                 $headers[] = $webhookConfig->auth_header;
             }
